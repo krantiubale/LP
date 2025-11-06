@@ -1,0 +1,320 @@
+#copy paste
+
+#first
+
+'''
+import time  # Keep this import
+
+def fibo_recur(n):
+    if n <= 1:
+        return n
+    else:
+        return fibo_recur(n - 1) + fibo_recur(n - 2)
+    
+def fibo_iterarive(n):
+    if n <= 1:
+        return n
+    
+    a, b = 0, 1
+    
+    for i in range(2, n + 1):
+        next_fibo = a + b
+        a = b
+        b = next_fibo
+    return b
+
+if __name__ == "__main__":
+    
+    n = int(input("Enter a number of ur choice: "))
+    
+    if n < 0:
+        print("Please input a positive integer")
+    else:
+        print(f"\nCalculating fibo for n={n}")
+        
+        # --- Faster iterative way with time measurement ---
+        print("\nUsing faster iterative way we have:")
+        # Use perf_counter() for precision
+        start_iter = time.perf_counter() 
+        result_iter = fibo_iterarive(n)
+        end_iter = time.perf_counter()
+        
+        time_iterative = (end_iter - start_iter) * 1_000_000  # Calculate time
+        
+        print(f"F({n}) = {result_iter}")
+        print(f"Iterative Time Taken: {time_iterative:.2f} microseconds")
+        print("The time complexity of iterative way is : O(n)")
+        print("The space complexity of iterartive way is: O(1)")
+        
+        # --- Recursive way with time measurement ---
+        if n <= 35:
+            print("\nNow using recursive way:")
+            # Use perf_counter() for precision
+            start_recur = time.perf_counter()
+            result_recursive = fibo_recur(n)
+            end_recur = time.perf_counter()
+            
+            time_recursive = (end_recur - start_recur) * 1_000_000  # Calculate time
+            
+            print(f"F({n}) = {result_recursive}")
+            print(f"Recursive Time Taken: {time_recursive:.2f} microseconds")
+            print("The time complexity of recurisve O(2^n)")
+            print("The space compl of recursive O(n)")
+        else:
+            print(f"\nSkipping recursive for n={n} because it will be too slow")
+'''
+
+#two
+'''
+
+import heapq
+
+class node:
+    def __init__(self, freq, symbol, left=None, right=None):
+        self.freq = freq
+        self.symbol = symbol
+        self.left = left   #Pointers to its two children. For leaf nodes (the characters), these are None.
+        self.right = right
+        self.huff = ""     #This will store the binary bit ("0" or "1") that represents the path from its parent.
+    
+    def __lt__(self, other):  #This is a "magic method" for Less Than. It's crucial! It tells the heapq (priority queue) how to compare two node objects. By returning self.freq < other.freq, it ensures the heap will always sort the nodes based on their frequency, from smallest to largest.
+        return self.freq < other.freq
+    
+def printNodes(node, val=""):  #recursive function designed to traverse the completed tree and print the codes.It takes a node and the val (the binary code built so far) as input.
+    newval = val + node.huff   #It adds the current node's bit ('0' or '1') to the code string
+    if node.left:
+        printNodes(node.left, newval)  #If the node has children, it calls itself again for the left and right child, passing down the newval.
+    if node.right:
+        printNodes(node.right, newval)
+    else:                                    #If the node has no children, it must be a leaf node (an original character). It then prints the character's symbol and the final newval code that was built by traveling from the root to this leaf.
+        print(f"{node.symbol} -> {newval}")
+
+# ----- THIS IS THE CHANGED PART -----
+chars = []
+freqs = []
+
+# Get the number of characters from the user
+num = int(input("Enter the number of characters: "))
+
+# Get each character and its frequency
+print(f"\nEnter the {num} characters and their frequencies:")
+for _ in range(num):
+    char = input("Enter character: ")
+    freq = int(input(f"Enter frequency for {char}: "))
+    chars.append(char)
+    freqs.append(freq)
+    
+print("\n--- Huffman Codes ---")
+# ----- END OF CHANGED PART -----
+
+nodes = []   #An empty list is created to be used as a min-heap (or priority queue).
+
+# The rest of the code is unchanged
+for i in range(len(chars)):    #The code loops through your chars and freqs. For each pair, it creates a node (a leaf node) and pushes it onto the nodes heap.
+    heapq.heappush(nodes, node(freqs[i], chars[i])) #Because of the __lt__ method, the heap automatically arranges these nodes so the one with the lowest frequency is always at the top, ready to be pulled.
+
+
+#goal is to combine everything into one single root node
+while len(nodes) > 1:  #The loop continues as long as there is more than one node in the heap.
+    left = heapq.heappop(nodes)      #This removes and returns the node with the smallest frequency in the entire heap.
+    right = heapq.heappop(nodes)     #This removes and returns the node with the next smallest frequency.
+    left.huff = "0"                  #It assigns the binary codes. The "0" path is assigned to the first item (smallest freq), and "1" to the second.
+    right.huff = "1"
+    newnode = node(left.freq + right.freq, left.symbol + right.symbol, left, right)  #$$$$$$$$$
+    heapq.heappush(nodes, newnode)     #This new combined node is pushed back into the heap. The heap re-sorts itself, placing this new node in the correct position.
+
+printNodes(nodes[0])      #The code calls the printNodes function, starting from this root node (nodes[0]). This triggers the recursive traversal that prints the final code for every character.
+'''
+
+#three
+
+'''
+class Item:
+    def __init__(self, weight, value):    #constructor. It runs automatically when you create a new Item.
+        self.weight = weight
+        self.value = value
+
+def fractional_knapsack(items, capacity):       #takes the list of items and the capacity of your knapsack.
+    # Calculate the value-to-weight ratio for each item
+    value_weight_ratio = [(item.value / item.weight, item) for item in items]   #The code creates a new list where each element is a pair: (ratio, original_item_object).
+
+    # Sort items in decreasing order of value-to-weight ratio
+    value_weight_ratio.sort(reverse=True)     #sorts this list of ratios in descending order
+
+    total_value = 0.0          #initializes the total_value in the knapsack to 0
+    knapsack = []              #empty list knapsack to keep track of which items are added
+
+    for ratio, item in value_weight_ratio:     #now loops through the sorted list, starting with the "best deal" item first.
+        if capacity == 0:                      #If the knapsack is full (capacity is 0), it stops the loop.
+            break
+
+        weight = min(item.weight, capacity)     #Case 1 (The whole item fits):(e.g., item is 5kg, capacity is 10kg), min(5, 10) will be 5,(e.g., item is 5kg, capacity is 3kg), min(5, 3) will be 3
+        total_value += weight * ratio           #This math works for both full and fractional items. (e.g., If the ratio is 12 and we take 3kg, we add 3 * 12 = 36 to the total value).
+        capacity -= weight                      #subtracts the weight we just added from the knapsack's remaining capacity.
+
+        knapsack.append((item, weight))         #records what we took
+
+    return total_value, knapsack
+
+# ----- THIS IS THE CHANGED PART -----
+if __name__ == "__main__":
+    
+    items = []
+    # Get the number of items from the user
+    num_items = int(input("Enter the number of items: "))
+    
+    print(f"\nEnter the weight and value for {num_items} items:")
+    for i in range(num_items):
+        print(f"--- Item {i+1} ---")
+        weight = float(input(f"Enter weight for item {i+1}: "))
+        value = float(input(f"Enter value for item {i+1}: "))
+        items.append(Item(weight, value))
+
+    # Get the maximum capacity from the user
+    max_capacity = float(input("\nEnter the maximum knapsack capacity: "))
+
+    # ----- END OF CHANGED PART -----
+
+    max_value, selected_items = fractional_knapsack(items, max_capacity)    #calls the "brain" function, passing it the list of items the user just created and the max_capacity.
+                                                                         #It saves the two returned values into max_value and selected_items.
+    print("\n--- Selected Items ---")
+    for item, weight in selected_items: #loops through the selected_items list and prints a nice summary of what was taken.
+        
+        if item.weight > 0:           #safety check. Its main purpose is to prevent a "ZeroDivisionError".
+            print(f"Item (Weight: {item.weight}, Value: {item.value}) -> Fraction taken: {weight / item.weight:.2f} (Weight taken: {weight:.2f})")
+        else:
+            print(f"Item (Weight: 0, Value: {item.value}) -> Full item taken")
+
+    print(f"Maximum value achievable: {max_value:.2f}")  #.2f formats the result to 2 decimal places (e.g., 0.40). If the full item was taken (e.g., 5kg / 5kg), this will be 1.00.
+    
+    
+'''
+
+#four
+
+'''
+
+def knapsack_01(values, weights, capacity):
+    n = len(values)
+    
+    # Create a table to store the maximum values for different subproblems
+    dp = [[0 for _ in range(capacity + 1)] for _ in range(n + 1)]   #Creates a big 2D "grid" (a list of lists) called dp, filled entirely with zeros
+
+    for i in range(n + 1):                 #Starts a loop to go through each row of the grid,"considering the first i items."
+        for w in range(capacity + 1):      #This goes through each column in the current row, from column 0 to capacity.
+            if i == 0 or w == 0:           #base case. It checks if we are in the first row (i=0, meaning 0 items) or the first column (w=0, meaning 0 capacity).
+                dp[i][w] = 0
+            elif weights[i - 1] <= w:   #this checks if the current item's weight can fit inside the current capacity w. (We use i-1 because our loop goes from 1 to n, but lists start at index 0)
+                dp[i][w] = max(values[i - 1] + dp[i - 1][w - weights[i - 1]], dp[i - 1][w])  #The item fits, so we must choose the better of two options:
+            else:                           #if the elif was false, meaning the item is too heavy to fit in the current capacity w.
+                dp[i][w] = dp[i - 1][w]     #Since the item doesn't fit, we have no choice. We must exclude it
+
+    # Backtrack to find the items selected
+    selected_items = []
+    i, w = n, capacity           #Sets our starting position for "walking backward." We start at the very last cell (bottom-right), which holds our final answer.
+    while i > 0 and w > 0:       #A loop to walk backward through the table until we hit the first row (i=0) or first column (w=0)
+        if dp[i][w] != dp[i - 1][w]:  #Checks if the value in our current cell is different from the value in the cell directly above it.
+            selected_items.append(i - 1)       #If the value is different, it means the only way we got this new, higher value was by including the current item (i-1)
+            w -= weights[i - 1]                #included the item, add its index (i-1) to our selected_items list
+        i -= 1                                 #Since we "used" this item, we subtract its weight from our w position to move "left" in the table.Whether we took the item or not, we always move up one row (i -= 1) to check the previous item.
+
+    selected_items.reverse()
+
+    return dp[n][capacity], selected_items
+
+# --- MODIFIED PART ---
+
+# Example usage with user input
+if __name__ == "__main__":
+    
+    # Get values from user
+    values_input = input("Enter the values of the items (space-separated): ")
+    # Convert the string of numbers into a list of integers
+    values = [int(v) for v in values_input.split()]
+    
+    # Get weights from user
+    weights_input = input("Enter the weights of the items (space-separated): ")
+    # Convert the string of numbers into a list of integers
+    weights = [int(w) for w in weights_input.split()]
+    
+    # Get max capacity from user
+    max_capacity = int(input("Enter the maximum capacity of the knapsack: "))
+
+    # Check if the number of values and weights match
+    if len(values) != len(weights):
+        print("Error: The number of values and weights must be the same.")
+    else:
+        # Call the function with the user's inputs
+        max_value, selected_items = knapsack_01(values, weights, max_capacity)
+
+        print("\n--- Results ---")
+        print("Selected Items:")
+        
+        if not selected_items:
+            print("No items were selected.")
+        else:
+            for item in selected_items:
+                # Access the original list to show the correct item details
+                print(f"Item with weight {weights[item]} and value {values[item]}")
+
+        print(f"Maximum value achievable: {max_value}")
+        
+
+'''
+
+#five
+
+'''
+
+def is_safe(board, row, col, n):
+    # Check if there's a Queen in the same column
+    for i in range(row):
+        if board[i][col] == 1:
+            return False
+
+    # Check upper left diagonal
+    for i, j in zip(range(row, -1, -1), range(col, -1, -1)):  #range(row, -1, -1) counts upwards from the current row (e.g., row, row-1, row-2, ... 0)
+        if board[i][j] == 1:                                  #range(col, -1, -1) counts leftwards from the current column (e.g., col, col-1, col-2, ... 0).
+            return False                                      #zip pairs these together, creating coordinates like (row, col), (row-1, col-1), (row-2, col-2), etc., which perfectly traces the upper-left diagonal
+
+    # Check upper right diagonal            #range(row, -1, -1) again counts upwards from the current row
+    for i, j in zip(range(row, -1, -1), range(col, n)):       #range(col, n) counts rightwards from the current column (e.g., col, col+1, ... n-1).
+        if board[i][j] == 1:
+            return False
+
+    return True                           #If all three checks (column, upper-left, upper-right) pass without returning False, the spot is safe. The function returns True.
+
+def solve_n_queens_with_known_first_queen(n, first_queen_row, first_queen_col):   #Defines the function, taking the board size n and the (row, col) for the fixed first queen
+    board = [[0 for _ in range(n)] for _ in range(n)]         #Initializes an n x n board.
+
+    # Manually place the first Queen at the specified row and column
+    board[first_queen_row][first_queen_col] = 1          
+
+    def solve_n_queens_util(row):    #recursive helper function. It only needs to know which row it's currently trying to place a queen in. It can access board and n from its parent function.
+        if row == n:                 #f row equals n, it means we have successfully placed queens in all previous rows (0, 1, 2, 3). The puzzle is solved. Return True.
+            return True
+
+        for col in range(n):        #For the current row, try every possible col from 0 to n-1.
+            if is_safe(board, row, col, n):    #Check if placing a queen at (row, col) is safe by calling the is_safe function.
+                board[row][col] = 1            #If it's safe, "place" the queen
+                if solve_n_queens_util(row + 1):  #Recurse: Try to solve the rest of the board by making a recursive call for the next row
+                    return True                   #recursive call returns True (meaning it found a solution), pass that True
+                board[row][col] = 0               #: If the recursive call solve_n_queens_util(row + 1) returned False, it means placing the queen here led to a dead end. We must "undo" our choice by removing the queen (setting the spot back to 0).
+
+        return False        #If the for loop finishes without finding any safe col in the current row that leads to a solution, return False. This tells the previous recursive call that its choice was wrong.
+
+    if not solve_n_queens_util(first_queen_row + 1):   #initial call that starts the recursive process. It starts solving from the row after the one where the first queen was manually placed.
+        print("No solution exists.")                   #If the function returns False (meaning not True), no solution was found.
+    else:                                              #If the function returned True, a solution was found and the board is now correctly filled.
+        for row in board:                              #Loop through each row in the board and print it to display the final solution.
+            print(row)
+
+# --- CHANGED LINES ---
+# 'n' is now taken as input from the user
+n = int(input("Enter the value for N: ")) 
+first_queen_row = 0
+first_queen_col = 1
+# The print statement now uses the variable 'n'
+print(f'For {n}x{n} Board with {n} queens:\n') 
+solve_n_queens_with_known_first_queen(n, first_queen_row, first_queen_col)
+'''
